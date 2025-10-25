@@ -12,13 +12,11 @@ const ApiKeyContext = createContext<ApiKeyContextType | undefined>(undefined);
 
 const API_KEY_STORAGE_KEY = 'gemini-api-key';
 
-export function ApiKeyProvider({ children }: { children: ReactNode }) {
+function ApiKeyProvider({ children }: { children: ReactNode }) {
   const [apiKey, setApiKeyState] = useState<string | null>(null);
   const [isApiKeyStored, setIsApiKeyStored] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
     const storedApiKey = localStorage.getItem(API_KEY_STORAGE_KEY);
     if (storedApiKey) {
       setApiKeyState(storedApiKey);
@@ -38,15 +36,24 @@ export function ApiKeyProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  if (!isMounted) {
-    return null;
-  }
-
   return (
     <ApiKeyContext.Provider value={{ apiKey, setApiKey, isApiKeyStored }}>
       {children}
     </ApiKeyContext.Provider>
   );
+}
+
+export function ApiKeyClientProvider({ children }: { children: ReactNode }) {
+    const [isMounted, setIsMounted] = useState(false);
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    if (!isMounted) {
+        return null;
+    }
+
+    return <ApiKeyProvider>{children}</ApiKeyProvider>
 }
 
 export function useApiKey() {
