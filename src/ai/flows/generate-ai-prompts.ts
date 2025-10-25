@@ -9,9 +9,11 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const GenerateAIPropmtsInputSchema = z.object({
   theme: z.string().describe('The theme or keyword to generate prompts for.'),
+  apiKey: z.string().optional().describe('The user-provided API key for the Google AI model.'),
 });
 export type GenerateAIPropmtsInput = z.infer<typeof GenerateAIPropmtsInputSchema>;
 
@@ -26,7 +28,7 @@ export async function generateAIPropmts(input: GenerateAIPropmtsInput): Promise<
 
 const prompt = ai.definePrompt({
   name: 'generateAIPropmtsPrompt',
-  input: {schema: GenerateAIPropmtsInputSchema},
+  input: {schema: z.object({ theme: z.string() })},
   output: {schema: GenerateAIPropmtsOutputSchema},
   prompt: `You are an AI prompt generator. Generate a list of diverse AI prompts based on the following theme or keyword:\n\nTheme: {{{theme}}}\n\nPrompts:`, //Crucially, the prompt string MUST be formatted using Handlebars syntax.
 });
@@ -38,7 +40,9 @@ const generateAIPropmtsFlow = ai.defineFlow(
     outputSchema: GenerateAIPropmtsOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const { theme, apiKey } = input;
+    const model = apiKey ? googleAI({apiKey}) : 'googleai/gemini-2.5-flash';
+    const {output} = await ai.generate({ model, prompt, input: { theme }});
     return output!;
   }
 );

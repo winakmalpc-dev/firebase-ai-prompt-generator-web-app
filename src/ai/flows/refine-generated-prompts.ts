@@ -10,10 +10,12 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const RefineGeneratedPromptsInputSchema = z.object({
   prompt: z.string().describe('The AI prompt to refine.'),
   feedback: z.string().describe('User feedback on the prompt, including desired changes.'),
+  apiKey: z.string().optional().describe('The user-provided API key for the Google AI model.'),
 });
 export type RefineGeneratedPromptsInput = z.infer<typeof RefineGeneratedPromptsInputSchema>;
 
@@ -28,7 +30,7 @@ export async function refineGeneratedPrompts(input: RefineGeneratedPromptsInput)
 
 const refineGeneratedPromptsPrompt = ai.definePrompt({
   name: 'refineGeneratedPromptsPrompt',
-  input: {schema: RefineGeneratedPromptsInputSchema},
+  input: {schema: z.object({ prompt: z.string(), feedback: z.string()})},
   output: {schema: RefineGeneratedPromptsOutputSchema},
   prompt: `You are an AI prompt refinement expert. A user has provided an initial AI prompt and feedback on how to improve it.
 
@@ -37,7 +39,7 @@ const refineGeneratedPromptsPrompt = ai.definePrompt({
 
   Based on the feedback, refine the prompt to better meet the user's needs. Ensure the refined prompt is clear, specific, and actionable.
 
-  Refined Prompt:`, // Removed the type declaration to allow the model to generate the refined prompt freely.
+  Refined Prompt:`,
 });
 
 const refineGeneratedPromptsFlow = ai.defineFlow(
@@ -47,7 +49,13 @@ const refineGeneratedPromptsFlow = ai.defineFlow(
     outputSchema: RefineGeneratedPromptsOutputSchema,
   },
   async input => {
-    const {output} = await refineGeneratedPromptsPrompt(input);
+    const { prompt, feedback, apiKey } = input;
+    const model = apiKey ? googleAI({apiKey}) : 'googleai/gemini-2.5-flash';
+    const {output} = await ai.generate({
+      model,
+      prompt: refineGeneratedPromptsPrompt,
+      input: { prompt, feedback },
+    });
     return output!;
   }
 );

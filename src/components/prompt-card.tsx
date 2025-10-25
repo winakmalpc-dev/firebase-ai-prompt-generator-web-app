@@ -8,6 +8,7 @@ import * as z from "zod";
 import { refinePromptAction } from "@/app/actions";
 import type { Prompt } from "@/app/page";
 import { useToast } from "@/hooks/use-toast";
+import { useApiKey } from "@/context/api-key-context";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -25,7 +26,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Copy, ClipboardCheck, Sparkles, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 const refineFormSchema = z.object({
   feedback: z.string().min(10, "Please provide at least 10 characters of feedback.").max(500, "Feedback must be 500 characters or less."),
@@ -42,6 +42,7 @@ export function PromptCard({ prompt, onUpdate }: PromptCardProps) {
   const [isRefining, startRefining] = useTransition();
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
+  const { apiKey } = useApiKey();
 
   useEffect(() => {
     setIsMounted(true);
@@ -62,9 +63,17 @@ export function PromptCard({ prompt, onUpdate }: PromptCardProps) {
   };
 
   const handleRefineSubmit = (values: z.infer<typeof refineFormSchema>) => {
+    if (!apiKey) {
+      toast({
+        variant: "destructive",
+        title: "API Key Required",
+        description: "Please enter your Gemini API key to refine prompts.",
+      });
+      return;
+    }
     startRefining(async () => {
       try {
-        const result = await refinePromptAction({ prompt: prompt.text, feedback: values.feedback });
+        const result = await refinePromptAction({ prompt: prompt.text, feedback: values.feedback, apiKey });
         if (result.error) {
           throw new Error(result.error);
         }

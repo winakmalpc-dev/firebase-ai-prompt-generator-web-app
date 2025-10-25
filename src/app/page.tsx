@@ -8,6 +8,8 @@ import { PromptForm } from "@/components/prompt-form";
 import { PromptCard } from "@/components/prompt-card";
 import { BrainCircuit } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useApiKey } from "@/context/api-key-context";
+import { ApiKeyDialog } from "@/components/api-key-dialog";
 
 export interface Prompt {
   id: string;
@@ -18,12 +20,21 @@ export default function Home() {
   const [prompts, setPrompts] = useState<Prompt[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const { apiKey } = useApiKey();
 
   const handleGeneratePrompts = async (theme: string) => {
+    if (!apiKey) {
+      toast({
+        variant: "destructive",
+        title: "API Key Required",
+        description: "Please enter your Gemini API key to generate prompts.",
+      });
+      return;
+    }
     setIsLoading(true);
     setPrompts([]);
     try {
-      const result = await generatePromptsAction({ theme });
+      const result = await generatePromptsAction({ theme, apiKey });
       if (result.error) {
         throw new Error(result.error);
       }
@@ -49,11 +60,12 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b border-border/40 bg-background/95 px-4 md:px-6 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-border/40 bg-background/95 px-4 md:px-6 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="flex items-center gap-2 font-semibold">
           <Logo />
           <h1 className="text-xl tracking-tight">PromptForge</h1>
         </div>
+        <ApiKeyDialog />
       </header>
       <main className="flex flex-1 flex-col items-center gap-8 p-4 md:p-8">
         <div className="w-full max-w-2xl text-center space-y-2">
