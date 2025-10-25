@@ -11,6 +11,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
+import { ModelReference } from 'genkit/ai';
 
 const RefineGeneratedPromptsInputSchema = z.object({
   prompt: z.string().describe('The AI prompt to refine.'),
@@ -50,7 +51,9 @@ const refineGeneratedPromptsFlow = ai.defineFlow(
   },
   async input => {
     const { prompt, feedback, apiKey } = input;
-    const model = apiKey ? googleAI({apiKey}) : 'googleai/gemini-2.5-flash';
+     const model: ModelReference<any> = apiKey
+      ? googleAI({ apiKey }).models['gemini-2.5-flash']
+      : 'googleai/gemini-2.5-flash';
     const {output} = await ai.generate({
       model,
       prompt: refineGeneratedPromptsPrompt,

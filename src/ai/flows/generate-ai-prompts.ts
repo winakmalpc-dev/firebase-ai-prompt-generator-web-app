@@ -10,6 +10,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
+import { ModelReference } from 'genkit/ai';
 
 const GenerateAIPropmtsInputSchema = z.object({
   theme: z.string().describe('The theme or keyword to generate prompts for.'),
@@ -41,7 +42,9 @@ const generateAIPropmtsFlow = ai.defineFlow(
   },
   async input => {
     const { theme, apiKey } = input;
-    const model = apiKey ? googleAI({apiKey}) : 'googleai/gemini-2.5-flash';
+    const model: ModelReference<any> = apiKey
+      ? googleAI({ apiKey }).models['gemini-2.5-flash']
+      : 'googleai/gemini-2.5-flash';
     const {output} = await ai.generate({ model, prompt, input: { theme }});
     return output!;
   }
