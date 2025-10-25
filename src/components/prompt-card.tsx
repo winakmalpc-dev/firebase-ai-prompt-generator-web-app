@@ -40,13 +40,8 @@ export function PromptCard({ prompt, onUpdate }: PromptCardProps) {
   const [isCopied, setIsCopied] = useState(false);
   const [isRefineOpen, setIsRefineOpen] = useState(false);
   const [isRefining, startRefining] = useTransition();
-  const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
   const { apiKey } = useApiKey();
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const form = useForm<z.infer<typeof refineFormSchema>>({
     resolver: zodResolver(refineFormSchema),
@@ -94,10 +89,6 @@ export function PromptCard({ prompt, onUpdate }: PromptCardProps) {
       }
     });
   };
-
-  if (!isMounted) {
-    return null;
-  }
   
   return (
     <Card className="flex flex-col justify-between transition-all duration-300 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/10">
@@ -126,9 +117,11 @@ export function PromptCard({ prompt, onUpdate }: PromptCardProps) {
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Refine prompt">
-                  <Sparkles className="h-5 w-5" />
-                </Button>
+                <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label="Refine prompt">
+                        <Sparkles className="h-5 w-5" />
+                    </Button>
+                </DialogTrigger>
               </TooltipTrigger>
               <TooltipContent>
                 <p>Refine prompt</p>
