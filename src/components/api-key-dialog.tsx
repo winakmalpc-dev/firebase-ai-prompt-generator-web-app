@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useApiKey } from "@/context/api-key-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +23,12 @@ export function ApiKeyDialog() {
   const [keyInput, setKeyInput] = useState(apiKey || "");
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
 
   const handleSave = () => {
     setApiKey(keyInput);
@@ -40,6 +46,10 @@ export function ApiKeyDialog() {
         variant: "destructive",
         description: "API Key cleared.",
       });
+  }
+
+  if (!isClient) {
+    return null;
   }
 
   return (
